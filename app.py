@@ -109,144 +109,543 @@ st.set_page_config(
 st.markdown("""
     <style>
         :root {
-            --primary-color: #3498db;   /* 校园蓝 */
-            --secondary-color: #2ecc71; /* 校园绿 */
-            --accent-color: #f39c12;   /* 校园橙 */
-            --warning-color: #e74c3c;
-            --danger-color: #c0392b;
+            --primary-color: #1e88e5;   /* 深蓝色 */
+            --secondary-color: #43a047; /* 绿色 */
+            --accent-color: #ff9800;   /* 橙色 */
+            --warning-color: #f44336;
+            --danger-color: #d32f2f;
+            --success-color: #4caf50;
+            --info-color: #2196f3;
+            --light-bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --border-color: #e0e0e0;
         }
         
         .stApp { 
-            background-color: #f8f9fa; 
-            background: linear-gradient(135deg, #eaf7ff 0%, #f0faf0 100%);
-            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #f7f4e9 0%, #f0e68c 100%);
+            font-family: 'Microsoft YaHei', 'PingFang SC', 'Helvetica Neue', sans-serif;
+            min-height: 100vh;
         }
+        
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            margin: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        
         .header-title {
-            color: #2c3e50;
-            text-align: center;
-            padding: 15px 0;
-            margin-bottom: 20px;
-            border-bottom: 2px solid var(--primary-color);
-            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
-            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            position: relative;
         }
+        
+        .header-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            border-radius: 2px;
+        }
+        
         .stChatMessage { 
-            border-radius: 15px; 
-            padding: 15px; 
-            margin: 12px 0;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
-            max-width: 90%;
+            border-radius: 20px; 
+            padding: 20px; 
+            margin: 15px 0;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            max-width: 85%;
+            position: relative;
+            transition: all 0.3s ease;
+            border: 1px solid var(--border-color);
         }
+        
+        .stChatMessage:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.15);
+        }
+        
         .stChatMessage.user { 
-            background: linear-gradient(to right, #e1f0fa, #c5e5ff);
-            border-left: 4px solid var(--primary-color);
-            margin-left: 10%;
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+            border-left: 5px solid var(--primary-color);
+            margin-left: 15%;
+            animation: slideInLeft 0.5s ease-out;
         }
+        
         .stChatMessage.assistant { 
-            background: linear-gradient(to right, #e8f5e9, #d4f0e0);
-            border-left: 4px solid var(--secondary-color);
-            margin-right: 10%;
+            background: linear-gradient(135deg, #e8f5e8, #c8e6c9);
+            border-left: 5px solid var(--secondary-color);
+            margin-right: 15%;
+            animation: slideInRight 0.5s ease-out;
         }
+        
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
         .stButton>button { 
-            background: linear-gradient(to bottom, var(--primary-color), #2980b9);
+            background: linear-gradient(135deg, var(--primary-color), #1565c0);
             color: white;
-            font-weight: bold;
-            border-radius: 10px;
-            padding: 8px 20px;
+            font-weight: 600;
+            border-radius: 15px;
+            padding: 12px 25px;
             border: none;
-            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
-            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(30, 136, 229, 0.3);
+            transition: all 0.3s ease;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
+        
         .stButton>button:hover {
             transform: translateY(-3px);
-            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
-            background: linear-gradient(to bottom, #3498db, #2980b9);
+            box-shadow: 0 8px 25px rgba(30, 136, 229, 0.4);
+            background: linear-gradient(135deg, #1976d2, #1565c0);
         }
+        
+        .stButton>button:active {
+            transform: translateY(-1px);
+        }
+        
         .sidebar .block-container {
-            padding-top: 15px;
-            padding-right: 15px;
+            padding-top: 20px;
+            padding-right: 20px;
         }
+        
         .stSidebar {
-            background: linear-gradient(to bottom, #eaf2f8, #d9edf7);
-            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
-            border-right: 1px solid #3498db;
+            background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+            box-shadow: 5px 0 20px rgba(0,0,0,0.1);
+            border-right: 2px solid var(--primary-color);
+            backdrop-filter: blur(10px);
         }
+        
+        .sidebar-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
         .campus-note {
-            padding: 12px 15px;
-            margin: 15px 0;
-            border-radius: 8px;
-            background-color: #fffdea;
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #fff3e0, #ffe0b2);
             font-size: 15px;
-            border-left: 4px solid var(--accent-color);
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border-left: 5px solid var(--accent-color);
+            box-shadow: 0 5px 15px rgba(255, 152, 0, 0.2);
+            position: relative;
+            overflow: hidden;
         }
+        
+        .campus-note::before {
+            content: '📢';
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 20px;
+            opacity: 0.3;
+        }
+        
         .source-badge {
-            padding: 4px 8px;
-            background-color: #e1f0fa;
-            border-radius: 14px;
-            font-size: 13px;
+            padding: 6px 12px;
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+            border-radius: 20px;
+            font-size: 12px;
             display: inline-block;
-            margin: 5px 5px 0 0;
-            border: 1px solid #3498db;
+            margin: 5px 8px 0 0;
+            border: 2px solid var(--primary-color);
+            font-weight: 600;
+            color: var(--primary-color);
+            transition: all 0.3s ease;
         }
+        
+        .source-badge:hover {
+            transform: scale(1.05);
+            box-shadow: 0 3px 10px rgba(30, 136, 229, 0.3);
+        }
+        
         .school-highlight {
-            background-color: #fef9e7;
-            padding: 2px 5px;
-            border-radius: 4px;
-            font-weight: bold;
+            background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+            padding: 3px 8px;
+            border-radius: 8px;
+            font-weight: 700;
             color: var(--accent-color);
+            border: 1px solid var(--accent-color);
         }
+        
         .school-banner {
             width: 100%;
-            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
             color: white;
-            padding: 15px;
+            padding: 20px;
             text-align: center;
             font-size: 18px;
-            font-weight: bold;
-            border-radius: 8px;
-            margin-bottom: 20px;
+            font-weight: 700;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            position: relative;
+            overflow: hidden;
         }
+        
+        .school-banner::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+        
         .school-icon {
-            font-size: 24px;
-            margin-right: 10px;
+            font-size: 28px;
+            margin-right: 12px;
             vertical-align: middle;
+            animation: bounce 2s infinite;
         }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+        
         .school-footer {
             text-align: center;
             font-size: 13px;
-            color: #7f8c8d;
-            padding: 15px 0;
-            margin-top: 20px;
-            border-top: 1px solid #ecf0f1;
+            color: #6c757d;
+            padding: 20px 0;
+            margin-top: 30px;
+            border-top: 2px solid var(--border-color);
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 10px;
         }
+        
+        .department-label {
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+            padding: 10px 18px;
+            border-radius: 25px;
+            font-size: 14px;
+            color: var(--primary-color);
+            display: inline-block;
+            margin: 5px;
+            border: 2px solid var(--primary-color);
+            font-weight: 600;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            user-select: none;
+        }
+        
+        .department-label::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.5s;
+        }
+        
+        .department-label:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 20px rgba(30, 136, 229, 0.4);
+            background: linear-gradient(135deg, #1976d2, #1565c0);
+            color: white;
+            border-color: #1976d2;
+        }
+        
+        .department-label:hover::before {
+            left: 100%;
+        }
+        
+        .department-label:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+        
+        .quick-nav {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            padding: 25px;
+            border-radius: 20px;
+            margin: 25px 0;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border: 2px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .quick-nav::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color), var(--accent-color));
+        }
+        
+        .quick-nav h4 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            font-weight: 700;
+            text-align: center;
+            font-size: 1.3rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .gpu-warning {
+            background: linear-gradient(135deg, #ffebee, #ffcdd2);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            font-weight: 600;
+            border: 2px solid var(--warning-color);
+            color: var(--danger-color);
+        }
+        
+        .status-card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .progress-container {
+            background: var(--light-bg);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .file-upload-area {
+            border: 2px dashed var(--primary-color);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            transition: all 0.3s ease;
+            margin: 15px 0;
+        }
+        
+        .file-upload-area:hover {
+            border-color: var(--secondary-color);
+            background: linear-gradient(135deg, #e8f5e8, #c8e6c9);
+            transform: scale(1.02);
+        }
+        
+        .chat-input {
+            border-radius: 20px;
+            border: 2px solid var(--border-color);
+            padding: 15px 20px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .chat-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(30, 136, 229, 0.1);
+        }
+        
+        .success-message {
+            background: linear-gradient(135deg, #e8f5e8, #c8e6c9);
+            color: var(--success-color);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid var(--success-color);
+            margin: 15px 0;
+            font-weight: 600;
+        }
+        
+        .error-message {
+            background: linear-gradient(135deg, #ffebee, #ffcdd2);
+            color: var(--danger-color);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid var(--danger-color);
+            margin: 15px 0;
+            font-weight: 600;
+        }
+        
+        .warning-message {
+            background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+            color: var(--accent-color);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid var(--accent-color);
+            margin: 15px 0;
+            font-weight: 600;
+        }
+        
+        .info-message {
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+            color: var(--info-color);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid var(--info-color);
+            margin: 15px 0;
+            font-weight: 600;
+        }
+        
         @media (max-width: 768px) {
             .stChatMessage.user, .stChatMessage.assistant {
                 max-width: 95%;
                 margin-left: 5%;
                 margin-right: 5%;
             }
+            
+            .header-title {
+                font-size: 1.8rem;
+            }
+            
+            .main-container {
+                margin: 10px;
+                padding: 20px;
+            }
         }
-        .gpu-warning {
-            background-color: #fee;
-            border-radius: 5px;
-            padding: 12px;
-            margin: 10px 0;
-            font-weight: bold;
-            border: 1px solid #f39c12;
+        
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
         }
-        .department-label {
-            background-color: #e8f4fc;
-            padding: 3px 8px;
-            border-radius: 12px;
-            font-size: 12px;
-            color: #2c3e50;
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #1976d2, #388e3c);
+        }
+        
+        /* 加载动画 */
+        .loading-spinner {
             display: inline-block;
-            margin-right: 8px;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(30, 136, 229, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--primary-color);
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* 卡片悬停效果 */
+        .hover-card {
+            transition: all 0.3s ease;
+        }
+        
+        .hover-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+        
+        /* 快速导航标签动画 */
+        .department-label {
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        .department-label:nth-child(1) { animation-delay: 0.1s; }
+        .department-label:nth-child(2) { animation-delay: 0.2s; }
+        .department-label:nth-child(3) { animation-delay: 0.3s; }
+        .department-label:nth-child(4) { animation-delay: 0.4s; }
+        .department-label:nth-child(5) { animation-delay: 0.5s; }
+        .department-label:nth-child(6) { animation-delay: 0.6s; }
+        .department-label:nth-child(7) { animation-delay: 0.7s; }
+        .department-label:nth-child(8) { animation-delay: 0.8s; }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
     </style>
+    
+    <script>
+        // 快速导航标签点击功能
+        function initializeQuickNav() {
+            const labels = document.querySelectorAll('.department-label');
+            labels.forEach(function(label) {
+                label.addEventListener('click', function() {
+                    const question = this.getAttribute('data-question');
+                    if (question) {
+                        // 查找聊天输入框并填充内容
+                        const chatInput = document.querySelector('input[placeholder*="校园"], textarea[placeholder*="校园"]');
+                        if (chatInput) {
+                            chatInput.value = question;
+                            chatInput.focus();
+                            // 触发输入事件
+                            const event = new Event('input', { bubbles: true });
+                            chatInput.dispatchEvent(event);
+                        }
+                    }
+                });
+            });
+        }
+        
+        // 页面加载完成后初始化
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeQuickNav);
+        } else {
+            initializeQuickNav();
+        }
+        
+        // 监听Streamlit的页面更新
+        if (typeof window.parent !== 'undefined' && window.parent.postMessage) {
+            window.addEventListener('message', function(event) {
+                if (event.data && event.data.type === 'streamlit:render') {
+                    setTimeout(initializeQuickNav, 100);
+                }
+            });
+        }
+    </script>
 """, unsafe_allow_html=True)
 
 # 自定义检索器类
@@ -595,16 +994,29 @@ initialize_session_state()
 
 # 侧边栏配置
 with st.sidebar:
-    # 校园图片
-    st.subheader("🏫 校园知识库系统")
-    st.markdown("上传学校文档构建专属知识库")
+    # 侧边栏头部
+    st.markdown("""
+    <div class="sidebar-header">
+        <div class="school-icon">🏫</div>
+        <h3 style="margin: 0; color: white;">校园知识库系统</h3>
+        <p style="margin: 5px 0 0 0; opacity: 0.9; font-size: 14px;">上传学校文档构建专属知识库</p>
+    </div>
+    """, unsafe_allow_html=True)
 
     # 上传文件区域
+    st.markdown("""
+    <div class="file-upload-area">
+        <h4 style="margin: 0 0 15px 0; color: var(--primary-color);">📁 文档上传</h4>
+        <p style="margin: 0; color: #666; font-size: 14px;">支持 PDF、DOCX、TXT 格式</p>
+    </div>
+    """, unsafe_allow_html=True)
+    
     uploaded_files = st.file_uploader(
-        "上传校园文档 (PDF/DOCX/TXT)",
+        "选择校园文档",
         type=["pdf", "docx", "txt"],
         accept_multiple_files=True,
-        help="上传学生手册、教学大纲、规章制度等学校文档"
+        help="上传学生手册、教学大纲、规章制度等学校文档",
+        label_visibility="collapsed"
     )
     
     if uploaded_files and not st.session_state.documents_processed:
@@ -624,19 +1036,35 @@ with st.sidebar:
                         logger.info(f"测试检索成功, 返回 {len(test_results)} 个结果")
                         st.session_state.retriever = retriever
                         st.session_state.documents_processed = True
-                        st.success("校园知识库构建完成! 📚")
+                        st.markdown("""
+                        <div class="success-message">
+                            ✅ 校园知识库构建完成! 📚
+                        </div>
+                        """, unsafe_allow_html=True)
                     else:
                         logger.warning("测试查询未返回结果")
-                        st.warning("知识库构建完成但未找到相关文档")
+                        st.markdown("""
+                        <div class="warning-message">
+                            ⚠️ 知识库构建完成但未找到相关文档
+                        </div>
+                        """, unsafe_allow_html=True)
                 else:
                     error_msg = "向量库创建失败"
                     logger.error(error_msg)
-                    st.error(error_msg)
+                    st.markdown(f"""
+                    <div class="error-message">
+                        ❌ {error_msg}
+                    </div>
+                    """, unsafe_allow_html=True)
             except Exception as e:
                 import traceback
                 tb = traceback.format_exc()
                 logger.error(f"文件处理出错: {str(e)}\n{tb}")
-                st.error(f"文档处理错误: {str(e)}")
+                st.markdown(f"""
+                <div class="error-message">
+                    ❌ 文档处理错误: {str(e)}
+                </div>
+                """, unsafe_allow_html=True)
     
     st.markdown("---")
     st.subheader("⚙️ 查询设置")
@@ -749,68 +1177,129 @@ with st.sidebar:
         with st.spinner("检查服务连接..."):
             if test_ollama_connection():
                 st.session_state.model_available = True
-                st.success("✅ 大语言模型服务连接正常!")
+                st.markdown("""
+                <div class="success-message">
+                    ✅ 大语言模型服务连接正常!
+                </div>
+                """, unsafe_allow_html=True)
             else:
                 st.session_state.model_available = False
-                st.error("无法连接到大语言模型服务，请检查配置")
+                st.markdown("""
+                <div class="error-message">
+                    ❌ 无法连接到大语言模型服务，请检查配置
+                </div>
+                """, unsafe_allow_html=True)
+    
+    # 系统状态卡片
+    st.markdown("""
+    <div class="status-card">
+        <h4 style="margin: 0 0 10px 0; color: var(--primary-color);">📊 系统状态</h4>
+    """, unsafe_allow_html=True)
     
     kb_status = "已加载" if st.session_state.documents_processed else "未加载"
     status_color = "green" if st.session_state.documents_processed else "orange"
-    st.markdown(f"<span style='color: {status_color}; font-weight: bold;'>知识库状态: {kb_status}</span>", 
-                unsafe_allow_html=True)
+    st.markdown(f"""
+        <div style="margin: 5px 0;">
+            <span style='color: {status_color}; font-weight: bold;'>📚 知识库状态: {kb_status}</span>
+        </div>
+    """, unsafe_allow_html=True)
     
     if st.session_state.retriever:
-        st.markdown(f"<span style='color: green;'>文档已索引</span>", unsafe_allow_html=True)
-        
-    # st.markdown(f"<span style='color: {'green' if reranker else 'orange'};'>神经重排: {'启用' if reranker and st.session_state.enable_reranking else '未启用'}</span>", 
-    #             unsafe_allow_html=True)
+        st.markdown("""
+        <div style="margin: 5px 0;">
+            <span style='color: green;'>✅ 文档已索引</span>
+        </div>
+        """, unsafe_allow_html=True)
     
     model_status = "可用" if st.session_state.model_available else "不可用"
     model_color = "green" if st.session_state.model_available else "red"
     
     # 显示当前选中模型
     model_desc = f"{st.session_state.model_name[:15]}... ({model_status})" if len(st.session_state.model_name) > 18 else f"{st.session_state.model_name} ({model_status})"
-    st.markdown(f"<span style='color: {model_color}; font-weight: bold;'>当前模型: {model_desc}</span>", 
-                unsafe_allow_html=True)
+    st.markdown(f"""
+        <div style="margin: 5px 0;">
+            <span style='color: {model_color}; font-weight: bold;'>🤖 当前模型: {model_desc}</span>
+        </div>
+    """, unsafe_allow_html=True)
+    
+    st.markdown("</div>", unsafe_allow_html=True)
     
     # === 使用指南 ===
     st.markdown("---")
-    with st.expander("❓ 使用指南"):
-        st.info("""
-        **校园知识库使用说明：**
-        1. 上传学生手册、教学大纲、规章制度等学校文档
-        2. 在下方聊天框输入您的校园相关问题
-        3. 系统将基于知识库提供准确解答
-        4. 使用设置选项优化回答效果
+    with st.expander("❓ 使用指南", expanded=False):
+        st.info("📖 **校园知识库使用说明**")
+        st.write("1. 上传学生手册、教学大纲、规章制度等学校文档")
+        st.write("2. 在下方聊天框输入您的校园相关问题")
+        st.write("3. 系统将基于知识库提供准确解答")
+        st.write("4. 使用设置选项优化回答效果")
         
-        **常见问题类型：**
-        - 课程与教学安排
-        - 校园规章制度查询
-        - 办事流程指南
-        - 校园活动信息
-        """)
+        st.info("🎯 **常见问题类型：**")
+        st.write("• 课程与教学安排")
+        st.write("• 校园规章制度查询")
+        st.write("• 办事流程指南")
+        st.write("• 校园活动信息")
     
     # 页脚信息
     st.markdown("""
         <div class='school-footer'>
-        <span class='school-icon'>🏫</span> 智慧校园知识问答系统 V1.0<br>
-        © 上海市川沙中学校园智能助手课题组
+            <div class='school-icon'>🏫</div>
+            <div style="margin-top: 10px;">
+                <strong>智慧校园知识问答系统 V1.0</strong><br>
+                <span style="font-size: 12px; opacity: 0.8;">© 上海市川沙中学校园智能助手课题组</span>
+            </div>
         </div>""", 
         unsafe_allow_html=True)
 
 # 主界面
-st.markdown("<h1 class='header-title'>校园知识库智能问答系统</h1>", unsafe_allow_html=True)
-st.caption("基于_大语言模型+本地知识库_的校园知识检索与问答平台 | 提供准确便捷的校园信息服务")
-
-# 添加校园部门指示
 st.markdown("""
-<div style="margin: 10px 0; padding: 15px; background: #e8f4fc; border-radius: 10px;">
-    <strong>快速导航:</strong> 
-    <span class="department-label">教务处</span>
-    <span class="department-label">学生处</span>
-    <span class="department-label">图书馆</span>
-    <span class="department-label">后勤服务</span>
-    <span class="department-label">财务处</span>
+<div class="main-container">
+    <h1 class='header-title'>校园知识库智能问答系统</h1>
+    <div style="text-align: center; margin-bottom: 30px;">
+        <p style="font-size: 16px; color: #666; margin: 0;">基于<strong>大语言模型+本地知识库</strong>的校园知识检索与问答平台</p>
+    </div>
+
+""", unsafe_allow_html=True)
+
+# 快速导航区域 - 使用Streamlit原生组件
+st.markdown("""
+<div class="quick-nav">
+    <h4>🚀 快速导航</h4>
+    <p style="text-align: center; color: #666; margin-bottom: 20px; font-size: 14px;">点击下方按钮快速了解相关校园信息</p>
+</div>
+""", unsafe_allow_html=True)
+
+# 创建快速导航按钮
+col1, col2, col3, col4 = st.columns(4)
+with col1:
+    if st.button("📚 课程", use_container_width=True):
+        st.session_state.quick_question = "课程相关问题"
+with col2:
+    if st.button("👥 学生管理", use_container_width=True):
+        st.session_state.quick_question = "学生处学生管理政策"
+with col3:
+    if st.button("📖 图书馆", use_container_width=True):
+        st.session_state.quick_question = "图书馆开放时间和借阅规则"
+with col4:
+    if st.button("🏠 住宿", use_container_width=True):
+        st.session_state.quick_question = "住宿相关问题"
+
+col5, col6, col7, col8 = st.columns(4)
+with col5:
+    if st.button("💰 学生在校支出", use_container_width=True):
+        st.session_state.quick_question = "学生在校支出相关问题"
+with col6:
+    if st.button("🎓 研究型课题", use_container_width=True):
+        st.session_state.quick_question = "研究型课题相关问题"
+with col7:
+    if st.button("🛡️ 安全管理", use_container_width=True):
+        st.session_state.quick_question = "校园安全管理制度"
+with col8:
+    if st.button("🎪 校园活动", use_container_width=True):
+        st.session_state.quick_question = "校园活动安排"
+
+st.markdown("""
+<div style="margin-top: 15px; text-align: center;">
+    <small style="color: #888; font-style: italic;">💡 提示：点击按钮可快速填充相关问题</small>
 </div>
 """, unsafe_allow_html=True)
 
@@ -820,7 +1309,23 @@ for message in st.session_state.messages:
         st.markdown(format_markdown(message["content"]), unsafe_allow_html=True)
 
 # 用户输入处理
-if prompt := st.chat_input("请输入校园相关问题..."):
+st.markdown("""
+    <div style="margin-top: 30px;">
+        <h4 style="color: var(--primary-color); margin-bottom: 15px;">💬 开始对话</h4>
+    </div>
+""", unsafe_allow_html=True)
+
+# 检查是否有快速导航问题
+prompt = None
+if hasattr(st.session_state, 'quick_question') and st.session_state.quick_question:
+    prompt = st.session_state.quick_question
+    # 清除快速导航问题
+    del st.session_state.quick_question
+elif prompt := st.chat_input("请输入校园相关问题..."):
+    pass  # 保持原有的prompt值
+
+# 如果有prompt，则处理用户输入
+if prompt:
     # 将用户消息添加到会话状态
     st.session_state.messages.append({"role": "user", "content": prompt})
     
@@ -917,6 +1422,13 @@ if prompt := st.chat_input("请输入校园相关问题..."):
             
         except Exception as e:
             logger.error(f"处理错误: {str(e)}")
-            st.error(f"处理错误: {str(e)}")
+            st.markdown(f"""
+            <div class="error-message">
+                ❌ 处理错误: {str(e)}
+            </div>
+            """, unsafe_allow_html=True)
             st.session_state.messages.append({"role": "assistant", "content": "抱歉，在处理您的问题时遇到困难，请尝试简化问题或稍后重试。"})
+
+# 关闭主容器
+st.markdown("</div>", unsafe_allow_html=True)
             
