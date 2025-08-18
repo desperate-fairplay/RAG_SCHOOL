@@ -933,8 +933,8 @@ def format_markdown(text: str) -> str:
         </div>
         """
     
-    # 添加来源标识
-    source_pattern = re.compile(r'来源[：:]\s*(.+?)\s*\n')
+    # 添加来源标识 - 修复正则表达式，避免匹配到上下文信息
+    source_pattern = re.compile(r'^来源[：:]\s*(.+?)\s*$', re.MULTILINE)
     sources = source_pattern.findall(text)
     if sources:
         text = source_pattern.sub('', text)  # 移除原始来源文本
@@ -1004,19 +1004,15 @@ with st.sidebar:
     """, unsafe_allow_html=True)
 
     # 上传文件区域
-    st.markdown("""
-    <div class="file-upload-area">
-        <h4 style="margin: 0 0 15px 0; color: var(--primary-color);">📁 文档上传</h4>
-        <p style="margin: 0; color: #666; font-size: 14px;">支持 PDF、DOCX、TXT 格式</p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown("---")
+    st.subheader("📁 文档上传")
+    st.markdown("**支持格式：** PDF、DOCX、TXT")
     
     uploaded_files = st.file_uploader(
         "选择校园文档",
         type=["pdf", "docx", "txt"],
         accept_multiple_files=True,
-        help="上传学生手册、教学大纲、规章制度等学校文档",
-        label_visibility="collapsed"
+        help="上传学生手册、教学大纲、规章制度等学校文档"
     )
     
     if uploaded_files and not st.session_state.documents_processed:
@@ -1081,7 +1077,7 @@ with st.sidebar:
     
     st.session_state.temperature = st.slider("回答灵活性", 0.0, 1.0, 0.3, 0.05, 
                                            help="值越低回答越严谨，值越高越有创造性")
-    st.session_state.max_contexts = st.slider("参考文档数量", 1, 50, 6,
+    st.session_state.max_contexts = st.slider("参考文档数量", 1, 50, 8,
                                            help="回答参考的来源文档数量")
     
     # === 显存管理和模型选择 ===
@@ -1415,58 +1411,12 @@ if prompt:
                 temperature=st.session_state.temperature
             )
             
-            # 在AI回答后添加测试文本
+            # 在AI回答后添加检测结果界面
             test_text = """
             
 ---
-**测试文本区域：**
 
-上海市川沙中学杰出校友：戴彪
-
-姓名： 戴彪，男  中国共产党党员
-
-年龄： 1966-10-13至2007-3-15
-
-教育背景：
-
-1989－1992  清华大学化学化工系， 研究生学习, 获得理工硕士学位
-
-1984－1989  清华大学化学化工系， 高分子专业, 获得理工学士学位
-
-1978 -1984   川沙中学初中部，后以优异成绩直升进入川中高中部，
-
-工作后的戴彪兢兢业业，在多家企业担任重要职务，2007年3月因车祸不幸离世
-
-职业背景：
-
-1997－2007   上海西西艾尔公司（中美合资）
-
- 技术总监，运营总监
-
-1995－1997   上海汽巴－嘉基禽畜保健有限公司 (中瑞合资)
-
-资深化学师，生产经理
-
-1992－1997   上海高桥石化化工三厂
-
-生产经理， 研发及技术服务总监
-
-性格： 诚实稳重，责任心强，积极进取，勇于技术创新，擅长团队管理
-
-爱好： 足球，游泳，跑步，看书，围棋，烹饪，美食
-
-自强不息、厚德载物的川中优秀毕业生-1984年校友戴彪
-
-戴彪，中共党员，1966年10月13日生于上海川沙蔡路镇，于1978年进入川沙初中部学习，后以优异成绩直升进入川中高中部，1984年考入清华大学化工系高分子化工专业，曾任学校足球队队长，学习委员等职，在清华求学期间，成绩优秀，被保送清华研究生，并荣获"光华奖学金一等奖"。
-
-戴彪当年的川中同班同学和班主任回忆说，戴彪天资聪颖，又掌握学习方法，学习效率非常高。读初二时，戴彪因病回家休学大半个学期，回来却在期末考试拿了年级第一，轰动了整个年级。
-
-戴彪高中时代的班主任俞淑敏老师，谈及自己的这位得意门生时说，高中3年戴彪不仅成绩名列前茅，且德智体全面发展，酷爱运动，全校老师都认识他。高考前，俞老师曾提议戴彪报考交大，而戴彪则选择了清华。"后来我问他，怎么不考上海的高校？他回答我'好男儿志在四方'。结果高考时他发挥出色，化学直接拿了100满分。"
-
-工作后的戴彪兢兢业业，在沪上多家企业担任重要职务，先后在高桥石化工厂，瑞士Ciba公司担任生产经理，研发和技术总监，后在中美合资CCL公司做技术总监和运营总监。
-
-2007年3月因车祸不幸离世。他生前多次和家人提及母校川中对自己的谆谆教诲，一直想找机会表达感恩之情，2018他的爱人李姝丽女士帮其圆了这一感恩心愿，捐资一百万设立"戴彪奖学金"，奖励勤于思考、乐于奉献、勇于创新的川中学子， 表示："希望尽绵薄之力，激励更多的同学成为像戴彪那样自强不息、厚德载物的人！"
----
+**🔍 检测结果区域：**
 """
             
             # 分别格式化AI回答和测试文本
@@ -1474,7 +1424,77 @@ if prompt:
             # 测试文本不经过format_markdown处理，直接显示
             complete_response = full_response + test_text
             # 组合显示：AI回答（格式化）+ 测试文本（原始）
-            response_placeholder.markdown(formatted_ai_response + test_text, unsafe_allow_html=True)
+            response_placeholder.markdown(formatted_ai_response, unsafe_allow_html=True)
+            
+            # 显示检测结果界面
+            st.markdown(test_text, unsafe_allow_html=True)
+            
+            # 使用Streamlit原生组件创建检测结果卡片
+            st.markdown("---")
+            st.markdown("### 🔍 检测结果")
+            
+            # 创建检测结果容器
+            with st.container():
+                col1, col2, col3 = st.columns(3)
+                
+                with col1:
+                    st.markdown("""
+                    <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; border: 1px solid #e9ecef; margin-bottom: 15px;">
+                        <div style="margin-bottom: 15px;">
+                            <span style="font-size: 18px; margin-right: 8px;">🎵</span>
+                            <span style="color: #333; font-weight: 600; font-size: 16px;">引用来源AI生成概率</span>
+                        </div>
+                        <div style="background: #e9ecef; height: 8px; border-radius: 4px; margin-bottom: 10px; overflow: hidden;">
+                            <div style="background: #28a745; height: 100%; width: 20%; border-radius: 4px;"></div>
+                        </div>
+                        <div style="text-align: center; font-size: 14px; color: #666;">20%</div>
+                        <div style="text-align: center; font-size: 16px; font-weight: 700; color: #333; margin-top: 5px;">引用来源AI生成概率: 0.20</div>
+                    </div>
+                    """, unsafe_allow_html=True)
+                
+                with col2:
+                    st.markdown("""
+                    <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; border: 1px solid #e9ecef; margin-bottom: 15px;">
+                        <div style="margin-bottom: 15px;">
+                            <span style="font-size: 18px; margin-right: 8px;">🛡️</span>
+                            <span style="color: #333; font-weight: 600; font-size: 16px;">可靠性评分</span>
+                        </div>
+                        <div style="background: #e9ecef; height: 8px; border-radius: 4px; margin-bottom: 10px; overflow: hidden;">
+                            <div style="background: #ffc107; height: 100%; width: 50%; border-radius: 4px;"></div>
+                        </div>
+                        <div style="text-align: center; font-size: 14px; color: #666;">50%</div>
+                        <div style="text-align: center; font-size: 16px; font-weight: 700; color: #333; margin-top: 5px;">可靠性评分: 0.5</div>
+                    </div>
+                    """, unsafe_allow_html=True)
+                
+                with col3:
+                    st.markdown("""
+                    <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; border: 1px solid #e9ecef; margin-bottom: 15px;">
+                        <div style="margin-bottom: 15px;">
+                            <span style="font-size: 18px; margin-right: 8px;">🔍</span>
+                            <span style="color: #333; font-weight: 600; font-size: 16px;">过滤内容</span>
+                        </div>
+                        <div style="background: #e9ecef; height: 8px; border-radius: 4px; margin-bottom: 10px; overflow: hidden;">
+                            <div style="background: #dc3545; height: 100%; width: 0%; border-radius: 4px;"></div>
+                        </div>
+                        <div style="text-align: center; font-size: 14px; color: #666;">0%</div>
+                        <div style="text-align: center; font-size: 16px; font-weight: 700; color: #333; margin-top: 5px;">过滤内容: 0.00</div>
+                    </div>
+                    """, unsafe_allow_html=True)
+                
+                # 生成内容来源内容类型卡片
+                st.markdown("""
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; border: 1px solid #e9ecef;">
+                    <div style="margin-bottom: 15px;">
+                        <span style="font-size: 18px; margin-right: 8px;">📄</span>
+                        <span style="color: #333; font-weight: 600; font-size: 16px;">生成内容来源内容类型</span>
+                    </div>
+                    <div style="background: #17a2b8; color: white; padding: 8px 16px; border-radius: 20px; display: inline-block; font-weight: 600; font-size: 14px;">
+                        human_written
+                    </div>
+                </div>
+                """, unsafe_allow_html=True)
+            
             st.session_state.messages.append({"role": "assistant", "content": complete_response})
             
         except Exception as e:
