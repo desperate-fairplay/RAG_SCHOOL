@@ -21,6 +21,114 @@ from typing import List
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+# AI文本检测功能
+def detect_ai_text(content: str, api_url: str = "http://localhost:5000/api/v1/detect") -> dict:
+    """
+    检测文本是否为AI生成
+    
+    Args:
+        content: 要检测的文本内容
+        api_url: AI检测API的URL
+        
+    Returns:
+        dict: 检测结果
+    """
+    try:
+        response = requests.post(
+            api_url,
+            json={"content": content},
+            headers={"Content-Type": "application/json"},
+            timeout=30
+        )
+        
+        if response.status_code == 200:
+            result = response.json()
+            logger.info(f"AI检测成功: {result.get('ai_probability', 0):.2f}")
+            return result
+        else:
+            logger.error(f"AI检测API请求失败: {response.status_code} - {response.text}")
+            return {
+                "success": False,
+                "ai_probability": 0.0,
+                "human_probability": 1.0,
+                "content_type": "unknown",
+                "confidence": 0.0,
+                "error": f"API请求失败: {response.status_code}"
+            }
+    except requests.exceptions.RequestException as e:
+        logger.error(f"AI检测API连接错误: {str(e)}")
+        return {
+            "success": False,
+            "ai_probability": 0.0,
+            "human_probability": 1.0,
+            "content_type": "unknown",
+            "confidence": 0.0,
+            "error": f"连接错误: {str(e)}"
+        }
+    except Exception as e:
+        logger.error(f"AI检测处理错误: {str(e)}")
+        return {
+            "success": False,
+            "ai_probability": 0.0,
+            "human_probability": 1.0,
+            "content_type": "unknown",
+            "confidence": 0.0,
+            "error": f"处理错误: {str(e)}"
+        }
+
+def detect_source_content(docs: List, api_url: str = "http://localhost:5000/api/v1/detect") -> dict:
+    """
+    检测引用来源内容的AI生成概率
+    
+    Args:
+        docs: 检索到的文档列表
+        api_url: AI检测API的URL
+        
+    Returns:
+        dict: 检测结果汇总
+    """
+    if not docs:
+        return {
+            "success": False,
+            "ai_probability": 0.0,
+            "human_probability": 1.0,
+            "content_type": "no_sources",
+            "confidence": 0.0,
+            "error": "没有引用来源"
+        }
+    
+    # 提取所有文档内容
+    all_content = []
+    for doc in docs:
+        content = doc.page_content.strip()
+        if len(content) > 50:  # 只检测有意义的文本
+            all_content.append(content)
+    
+    if not all_content:
+        return {
+            "success": False,
+            "ai_probability": 0.0,
+            "human_probability": 1.0,
+            "content_type": "no_content",
+            "confidence": 0.0,
+            "error": "没有有效内容"
+        }
+    
+    # 合并内容进行检测（限制长度避免API限制）
+    combined_content = "\n\n".join(all_content[:3])  # 只取前3个文档
+    if len(combined_content) > 2000:
+        combined_content = combined_content[:2000] + "..."
+    
+    # 调用AI检测API
+    detection_result = detect_ai_text(combined_content, api_url)
+    
+    # 添加来源信息
+    detection_result["source_count"] = len(docs)
+    detection_result["content_length"] = len(combined_content)
+    detection_result["sources"] = [doc.metadata.get('source', '未知来源') for doc in docs]
+    
+    return detection_result
+
 # 解决文件锁定问题
 def delete_file_with_retry(file_path, max_retries=5, delay=1):
     """尝试删除文件，如果失败则重试"""
@@ -972,6 +1080,11 @@ def initialize_session_state():
     # 新增模型名称状态
     if "model_name" not in st.session_state:
         st.session_state.model_name = DEFAULT_MODEL
+    # AI检测服务状态
+    if "ai_detect_enabled" not in st.session_state:
+        st.session_state.ai_detect_enabled = True
+    if "ai_detect_url" not in st.session_state:
+        st.session_state.ai_detect_url = "http://localhost:5000/api/v1/detect"
 
 # 测试Ollama连接
 def test_ollama_connection():
@@ -1079,6 +1192,32 @@ with st.sidebar:
                                            help="值越低回答越严谨，值越高越有创造性")
     st.session_state.max_contexts = st.slider("参考文档数量", 1, 50, 8,
                                            help="回答参考的来源文档数量")
+    
+    # === AI检测服务配置 ===
+    st.markdown("---")
+    st.subheader("🔍 AI检测服务")
+    
+    # AI检测服务配置
+    ai_detect_enabled = st.checkbox("启用AI生成检测", value=True,
+                                   help="检测引用来源文本是否为AI生成")
+    
+    ai_detect_url = st.text_input("AI检测服务地址", 
+                                  value="http://localhost:5000/api/v1/detect",
+                                  help="AI文本检测API的完整URL地址")
+    
+    if ai_detect_enabled:
+        # 测试AI检测服务连接
+        if st.button("测试AI检测服务", type="secondary"):
+            with st.spinner("测试AI检测服务连接..."):
+                test_result = detect_ai_text("这是一个测试文本，用于验证AI检测服务是否正常工作。", ai_detect_url)
+                if test_result.get("success", False):
+                    st.success(f"✅ AI检测服务连接成功！\n检测结果: {test_result.get('ai_probability', 0):.3f}")
+                else:
+                    st.error(f"❌ AI检测服务连接失败！\n错误: {test_result.get('error', '未知错误')}")
+    
+    # 将配置保存到session state
+    st.session_state.ai_detect_enabled = ai_detect_enabled
+    st.session_state.ai_detect_url = ai_detect_url
     
     # === 显存管理和模型选择 ===
     st.markdown("---")
@@ -1337,6 +1476,7 @@ if prompt:
         
         # 构建上下文信息
         context = ""
+        detection_result = None
         if st.session_state.rag_enabled and st.session_state.retriever:
             try:
                 # 检索相关文档
@@ -1348,6 +1488,19 @@ if prompt:
                 )
                 
                 if docs:
+                    # 检测引用来源的AI生成概率
+                    if st.session_state.get("ai_detect_enabled", True):
+                        detection_result = detect_source_content(docs, st.session_state.get("ai_detect_url", "http://localhost:5000/api/v1/detect"))
+                    else:
+                        detection_result = {
+                            "success": False,
+                            "ai_probability": 0.0,
+                            "human_probability": 1.0,
+                            "content_type": "disabled",
+                            "confidence": 0.0,
+                            "error": "AI检测功能已禁用"
+                        }
+                    
                     # 构建上下文字符串
                     context = "从知识库检索到相关校园信息：\n\n" + "\n\n".join(
                         [f"**参考 {i+1}:**\n{doc.page_content}" for i, doc in enumerate(docs)]
@@ -1361,9 +1514,25 @@ if prompt:
                     context = context[:3000]
                 else:
                     context = "当前知识库中没有找到相关校园资料"
+                    detection_result = {
+                        "success": False,
+                        "ai_probability": 0.0,
+                        "human_probability": 1.0,
+                        "content_type": "no_sources",
+                        "confidence": 0.0,
+                        "error": "没有引用来源"
+                    }
             except Exception as e:
                 logger.error(f"文档检索错误: {str(e)}")
                 context = "⚠️ 检索知识库时出现错误"
+                detection_result = {
+                    "success": False,
+                    "ai_probability": 0.0,
+                    "human_probability": 1.0,
+                    "content_type": "error",
+                    "confidence": 0.0,
+                    "error": f"检索错误: {str(e)}"
+                }
 
         # 构建聊天信息 - 校园版本
         messages = [
@@ -1431,69 +1600,138 @@ if prompt:
             
             # 使用Streamlit原生组件创建检测结果卡片
             st.markdown("---")
-            st.markdown("### 🔍 检测结果")
+            st.markdown("### 🔍 AI生成检测结果")
             
             # 创建检测结果容器
             with st.container():
-                col1, col2, col3 = st.columns(3)
-                
-                with col1:
-                    st.markdown("""
+                if detection_result and detection_result.get("success", False):
+                    # 获取检测结果数据
+                    ai_prob = detection_result.get("ai_probability", 0.0)
+                    human_prob = detection_result.get("human_probability", 1.0)
+                    confidence = detection_result.get("confidence", 0.0)
+                    content_type = detection_result.get("content_type", "unknown")
+                    model_used = detection_result.get("model_used", "unknown")
+                    processing_time = detection_result.get("processing_time", 0.0)
+                    
+                    # 计算可靠性评分（基于AI生成概率的反向计算）
+                    reliability_score = 1.0 - ai_prob
+                    
+                    # 确定颜色和状态
+                    if ai_prob < 0.3:
+                        ai_color = "#28a745"  # 绿色 - 低AI概率
+                        reliability_color = "#28a745"
+                        status_text = "人工撰写"
+                    elif ai_prob < 0.7:
+                        ai_color = "#ffc107"  # 黄色 - 中等AI概率
+                        reliability_color = "#ffc107"
+                        status_text = "混合内容"
+                    else:
+                        ai_color = "#dc3545"  # 红色 - 高AI概率
+                        reliability_color = "#dc3545"
+                        status_text = "AI生成"
+                    
+                    col1, col2, col3 = st.columns(3)
+                    
+                    with col1:
+                        st.markdown(f"""
+                        <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; border: 1px solid #e9ecef; margin-bottom: 15px;">
+                            <div style="margin-bottom: 15px;">
+                                <span style="font-size: 18px; margin-right: 8px;">🤖</span>
+                                <span style="color: #333; font-weight: 600; font-size: 16px;">AI生成概率</span>
+                            </div>
+                            <div style="background: #e9ecef; height: 8px; border-radius: 4px; margin-bottom: 10px; overflow: hidden;">
+                                <div style="background: {ai_color}; height: 100%; width: {ai_prob*100:.0f}%; border-radius: 4px;"></div>
+                            </div>
+                            <div style="text-align: center; font-size: 14px; color: #666;">{ai_prob*100:.1f}%</div>
+                            <div style="text-align: center; font-size: 16px; font-weight: 700; color: #333; margin-top: 5px;">AI概率: {ai_prob:.3f}</div>
+                        </div>
+                        """, unsafe_allow_html=True)
+                    
+                    with col2:
+                        st.markdown(f"""
+                        <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; border: 1px solid #e9ecef; margin-bottom: 15px;">
+                            <div style="margin-bottom: 15px;">
+                                <span style="font-size: 18px; margin-right: 8px;">🛡️</span>
+                                <span style="color: #333; font-weight: 600; font-size: 16px;">可靠性评分</span>
+                            </div>
+                            <div style="background: #e9ecef; height: 8px; border-radius: 4px; margin-bottom: 10px; overflow: hidden;">
+                                <div style="background: {reliability_color}; height: 100%; width: {reliability_score*100:.0f}%; border-radius: 4px;"></div>
+                            </div>
+                            <div style="text-align: center; font-size: 14px; color: #666;">{reliability_score*100:.1f}%</div>
+                            <div style="text-align: center; font-size: 16px; font-weight: 700; color: #333; margin-top: 5px;">可靠性: {reliability_score:.3f}</div>
+                        </div>
+                        """, unsafe_allow_html=True)
+                    
+                    with col3:
+                        st.markdown(f"""
+                        <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; border: 1px solid #e9ecef; margin-bottom: 15px;">
+                            <div style="margin-bottom: 15px;">
+                                <span style="font-size: 18px; margin-right: 8px;">🎯</span>
+                                <span style="color: #333; font-weight: 600; font-size: 16px;">检测置信度</span>
+                            </div>
+                            <div style="background: #e9ecef; height: 8px; border-radius: 4px; margin-bottom: 10px; overflow: hidden;">
+                                <div style="background: #17a2b8; height: 100%; width: {confidence*100:.0f}%; border-radius: 4px;"></div>
+                            </div>
+                            <div style="text-align: center; font-size: 14px; color: #666;">{confidence*100:.1f}%</div>
+                            <div style="text-align: center; font-size: 16px; font-weight: 700; color: #333; margin-top: 5px;">置信度: {confidence:.3f}</div>
+                        </div>
+                        """, unsafe_allow_html=True)
+                    
+                    # 详细信息卡片
+                    st.markdown(f"""
                     <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; border: 1px solid #e9ecef; margin-bottom: 15px;">
                         <div style="margin-bottom: 15px;">
-                            <span style="font-size: 18px; margin-right: 8px;">🎵</span>
-                            <span style="color: #333; font-weight: 600; font-size: 16px;">引用来源AI生成概率</span>
+                            <span style="font-size: 18px; margin-right: 8px;">📊</span>
+                            <span style="color: #333; font-weight: 600; font-size: 16px;">检测详细信息</span>
                         </div>
-                        <div style="background: #e9ecef; height: 8px; border-radius: 4px; margin-bottom: 10px; overflow: hidden;">
-                            <div style="background: #28a745; height: 100%; width: 20%; border-radius: 4px;"></div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                            <div style="background: {ai_color}; color: white; padding: 12px; border-radius: 8px; text-align: center;">
+                                <div style="font-size: 14px; margin-bottom: 5px;">内容类型</div>
+                                <div style="font-weight: 700; font-size: 16px;">{status_text}</div>
+                            </div>
+                            <div style="background: #17a2b8; color: white; padding: 12px; border-radius: 8px; text-align: center;">
+                                <div style="font-size: 14px; margin-bottom: 5px;">检测模型</div>
+                                <div style="font-weight: 700; font-size: 16px;">{model_used}</div>
+                            </div>
+                            <div style="background: #6c757d; color: white; padding: 12px; border-radius: 8px; text-align: center;">
+                                <div style="font-size: 14px; margin-bottom: 5px;">处理时间</div>
+                                <div style="font-weight: 700; font-size: 16px;">{processing_time:.3f}s</div>
+                            </div>
+                            <div style="background: #28a745; color: white; padding: 12px; border-radius: 8px; text-align: center;">
+                                <div style="font-size: 14px; margin-bottom: 5px;">来源数量</div>
+                                <div style="font-weight: 700; font-size: 16px;">{detection_result.get('source_count', 0)}</div>
+                            </div>
                         </div>
-                        <div style="text-align: center; font-size: 14px; color: #666;">20%</div>
-                        <div style="text-align: center; font-size: 16px; font-weight: 700; color: #333; margin-top: 5px;">引用来源AI生成概率: 0.20</div>
                     </div>
                     """, unsafe_allow_html=True)
+                    
+                    # 来源信息
+                    if detection_result.get("sources"):
+                        sources_text = ", ".join(detection_result["sources"][:5])  # 最多显示5个来源
+                        st.markdown(f"""
+                        <div style="background: #e3f2fd; padding: 15px; border-radius: 10px; border-left: 4px solid #2196f3;">
+                            <div style="font-weight: 600; color: #1976d2; margin-bottom: 8px;">📚 检测的来源文档:</div>
+                            <div style="color: #333; font-size: 14px;">{sources_text}</div>
+                        </div>
+                        """, unsafe_allow_html=True)
                 
-                with col2:
-                    st.markdown("""
-                    <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; border: 1px solid #e9ecef; margin-bottom: 15px;">
+                else:
+                    # 检测失败或无结果的情况
+                    error_msg = detection_result.get("error", "检测失败") if detection_result else "未进行检测"
+                    st.markdown(f"""
+                    <div style="background: #ffebee; padding: 20px; border-radius: 12px; border: 1px solid #f44336; margin-bottom: 15px;">
                         <div style="margin-bottom: 15px;">
-                            <span style="font-size: 18px; margin-right: 8px;">🛡️</span>
-                            <span style="color: #333; font-weight: 600; font-size: 16px;">可靠性评分</span>
+                            <span style="font-size: 18px; margin-right: 8px;">⚠️</span>
+                            <span style="color: #333; font-weight: 600; font-size: 16px;">AI检测状态</span>
                         </div>
-                        <div style="background: #e9ecef; height: 8px; border-radius: 4px; margin-bottom: 10px; overflow: hidden;">
-                            <div style="background: #ffc107; height: 100%; width: 50%; border-radius: 4px;"></div>
+                        <div style="color: #d32f2f; font-size: 14px;">
+                            <strong>检测结果:</strong> {error_msg}
                         </div>
-                        <div style="text-align: center; font-size: 14px; color: #666;">50%</div>
-                        <div style="text-align: center; font-size: 16px; font-weight: 700; color: #333; margin-top: 5px;">可靠性评分: 0.5</div>
+                        <div style="color: #666; font-size: 12px; margin-top: 10px;">
+                            可能的原因: AI检测服务未启动、网络连接问题或没有可检测的内容
+                        </div>
                     </div>
                     """, unsafe_allow_html=True)
-                
-                with col3:
-                    st.markdown("""
-                    <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; border: 1px solid #e9ecef; margin-bottom: 15px;">
-                        <div style="margin-bottom: 15px;">
-                            <span style="font-size: 18px; margin-right: 8px;">🔍</span>
-                            <span style="color: #333; font-weight: 600; font-size: 16px;">过滤内容</span>
-                        </div>
-                        <div style="background: #e9ecef; height: 8px; border-radius: 4px; margin-bottom: 10px; overflow: hidden;">
-                            <div style="background: #dc3545; height: 100%; width: 0%; border-radius: 4px;"></div>
-                        </div>
-                        <div style="text-align: center; font-size: 14px; color: #666;">0%</div>
-                        <div style="text-align: center; font-size: 16px; font-weight: 700; color: #333; margin-top: 5px;">过滤内容: 0.00</div>
-                    </div>
-                    """, unsafe_allow_html=True)
-                
-                # 生成内容来源内容类型卡片
-                st.markdown("""
-                <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; border: 1px solid #e9ecef;">
-                    <div style="margin-bottom: 15px;">
-                        <span style="font-size: 18px; margin-right: 8px;">📄</span>
-                        <span style="color: #333; font-weight: 600; font-size: 16px;">生成内容来源内容类型</span>
-                    </div>
-                    <div style="background: #17a2b8; color: white; padding: 8px 16px; border-radius: 20px; display: inline-block; font-weight: 600; font-size: 14px;">
-                        human_written
-                    </div>
-                </div>
-                """, unsafe_allow_html=True)
             
             st.session_state.messages.append({"role": "assistant", "content": complete_response})
             
